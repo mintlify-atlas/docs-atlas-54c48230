@@ -1,0 +1,197 @@
+---
+title: ArtistService
+description: Look up artist profiles with top songs, albums, and similar artists.
+---
+
+`ArtistService` provides methods for fetching artist profiles, discographies, and paginated song and album lists from JioSaavn.
+
+## Setup
+
+```typescript
+import { ArtistService } from 'jiosaavn-sdk'
+
+const artistService = new ArtistService()
+```
+
+---
+
+## Methods
+
+### getArtistById
+
+Fetch a full artist profile by ID, including top songs, top albums, singles, and similar artists.
+
+<ParamField path="args.artistId" type="string" required>
+  The unique JioSaavn artist ID (e.g. `"1274170"`).
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for paginated top songs and album results.
+</ParamField>
+
+<ParamField path="args.songCount" type="number" required>
+  Number of top songs to include in the response.
+</ParamField>
+
+<ParamField path="args.albumCount" type="number" required>
+  Number of top albums to include in the response.
+</ParamField>
+
+<ParamField path="args.sortBy" type="'popularity' | 'latest' | 'alphabetical'" required>
+  Sort criteria for returned songs and albums.
+</ParamField>
+
+<ParamField path="args.sortOrder" type="'asc' | 'desc'" required>
+  Sort direction.
+</ParamField>
+
+**Returns:** `Promise<ArtistModel>`
+
+<Note>
+  Throws `SaavnError(404)` if no artist is found for the given ID.
+</Note>
+
+```typescript
+const artist = await artistService.getArtistById({
+  artistId: '1274170',
+  page: 1,
+  songCount: 10,
+  albumCount: 5,
+  sortBy: 'popularity',
+  sortOrder: 'desc',
+})
+
+console.log(artist.name)           // "Imagine Dragons"
+console.log(artist.followerCount)
+artist.topSongs?.forEach((song) => console.log(song.name))
+```
+
+---
+
+### getArtistByLink
+
+Fetch a full artist profile using the token extracted from a JioSaavn share URL. Accepts the same parameters as `getArtistById`, with `token` in place of `artistId`.
+
+<ParamField path="args.token" type="string" required>
+  The token segment from a JioSaavn artist URL. For example, given `https://www.jiosaavn.com/artist/imagine-dragons/bQVPhRbZO1I_`, the token is `bQVPhRbZO1I_`.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for paginated results.
+</ParamField>
+
+<ParamField path="args.songCount" type="number" required>
+  Number of top songs to include.
+</ParamField>
+
+<ParamField path="args.albumCount" type="number" required>
+  Number of top albums to include.
+</ParamField>
+
+<ParamField path="args.sortBy" type="'popularity' | 'latest' | 'alphabetical'" required>
+  Sort criteria.
+</ParamField>
+
+<ParamField path="args.sortOrder" type="'asc' | 'desc'" required>
+  Sort direction.
+</ParamField>
+
+**Returns:** `Promise<ArtistModel>`
+
+<Note>
+  Throws `SaavnError(404)` if the token does not resolve to a valid artist.
+</Note>
+
+```typescript
+const artist = await artistService.getArtistByLink({
+  token: 'bQVPhRbZO1I_',
+  page: 1,
+  songCount: 10,
+  albumCount: 5,
+  sortBy: 'popularity',
+  sortOrder: 'asc',
+})
+
+console.log(artist.name)
+console.log(artist.dominantLanguage)
+```
+
+---
+
+### getArtistSongs
+
+Fetch a paginated list of songs by an artist.
+
+<ParamField path="args.artistId" type="string" required>
+  The unique JioSaavn artist ID.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.sortBy" type="'popularity' | 'latest' | 'alphabetical'" required>
+  Sort criteria.
+</ParamField>
+
+<ParamField path="args.sortOrder" type="'asc' | 'desc'" required>
+  Sort direction.
+</ParamField>
+
+**Returns:** `Promise<ArtistSongModel>` — an object with `total` (number) and `songs` (SongModel[]).
+
+<Note>
+  Throws `SaavnError(404)` if no songs are found for the given artist ID.
+</Note>
+
+```typescript
+const result = await artistService.getArtistSongs({
+  artistId: '1274170',
+  page: 1,
+  sortBy: 'popularity',
+  sortOrder: 'desc',
+})
+
+console.log(result.total)
+result.songs.forEach((song) => console.log(song.name))
+```
+
+---
+
+### getArtistAlbums
+
+Fetch a paginated list of albums by an artist.
+
+<ParamField path="args.artistId" type="string" required>
+  The unique JioSaavn artist ID.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.sortBy" type="'popularity' | 'latest' | 'alphabetical'" required>
+  Sort criteria.
+</ParamField>
+
+<ParamField path="args.sortOrder" type="'asc' | 'desc'" required>
+  Sort direction.
+</ParamField>
+
+**Returns:** `Promise<ArtistAlbumModel>` — an object with `total` (number) and `albums` (AlbumModel[]).
+
+<Note>
+  Throws `SaavnError(404)` if no albums are found for the given artist ID.
+</Note>
+
+```typescript
+const result = await artistService.getArtistAlbums({
+  artistId: '1274170',
+  page: 1,
+  sortBy: 'latest',
+  sortOrder: 'desc',
+})
+
+console.log(result.total)
+result.albums.forEach((album) => console.log(album.name, album.year))
+```

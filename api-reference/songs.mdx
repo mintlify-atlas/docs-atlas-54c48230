@@ -1,0 +1,115 @@
+---
+title: SongService
+description: Fetch songs by ID or link, get song suggestions, and create radio stations.
+---
+
+`SongService` provides methods for retrieving individual songs, fetching recommendations, and creating song-based radio stations on JioSaavn.
+
+## Setup
+
+```typescript
+import { SongService } from 'jiosaavn-sdk'
+
+const songService = new SongService()
+```
+
+---
+
+## Methods
+
+### getSongByIds
+
+Fetch one or more songs by their JioSaavn IDs. Pass multiple IDs as a comma-separated string.
+
+<ParamField path="args.songIds" type="string" required>
+  One or more JioSaavn song IDs, comma-separated (e.g. `"9sBc4Tqj"` or `"9sBc4Tqj,3IJiTGXQ"`).
+</ParamField>
+
+**Returns:** `Promise<SongModel[]>`
+
+<Note>
+  Throws `SaavnError(404)` with the message `"song not found"` when no songs match the provided IDs.
+</Note>
+
+```typescript
+const songs = await songService.getSongByIds({ songIds: '9sBc4Tqj' })
+
+console.log(songs[0].name)     // "Bones"
+console.log(songs[0].duration) // 193
+```
+
+---
+
+### getSongByLink
+
+Fetch songs using the token extracted from a JioSaavn share URL.
+
+<ParamField path="token" type="string" required>
+  The token segment from a JioSaavn song URL. For example, given `https://www.jiosaavn.com/song/bones/Kw4Gfhd2Vww`, the token is `Kw4Gfhd2Vww`.
+</ParamField>
+
+**Returns:** `Promise<SongModel[]>`
+
+<Note>
+  Throws `SaavnError(404)` with the message `"song not found"` when the token does not resolve to a valid song.
+</Note>
+
+```typescript
+const songs = await songService.getSongByLink('Kw4Gfhd2Vww')
+
+console.log(songs[0].name)
+console.log(songs[0].url)
+```
+
+---
+
+### getSongSuggestions
+
+Fetch song recommendations based on a given song. Internally creates a radio station for the song and retrieves suggestions from it.
+
+<ParamField path="args.songId" type="string" required>
+  The JioSaavn song ID to base suggestions on.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  The maximum number of suggested songs to return.
+</ParamField>
+
+**Returns:** `Promise<SongModel[]>`
+
+<Note>
+  Throws `SaavnError(500)` if the radio station cannot be created, or `SaavnError(404)` with `"no suggestions found for the given song"` if no recommendations are available.
+</Note>
+
+```typescript
+const suggestions = await songService.getSongSuggestions({
+  songId: '9sBc4Tqj',
+  limit: 10,
+})
+
+suggestions.forEach((song) => {
+  console.log(song.name, song.artists.primary[0]?.name)
+})
+```
+
+---
+
+### createSongStation
+
+Create a JioSaavn radio station for a given song. Returns the station ID, which can be used to fetch suggestions independently.
+
+<ParamField path="songIds" type="string" required>
+  The JioSaavn song ID to create a station for.
+</ParamField>
+
+**Returns:** `Promise<string>` — the station ID string.
+
+<Note>
+  Throws `SaavnError(500)` with `"could not create station"` if the station creation request fails or returns no station ID.
+</Note>
+
+```typescript
+const stationId = await songService.createSongStation('9sBc4Tqj')
+
+console.log(stationId) // e.g. "station_abc123"
+```

@@ -1,0 +1,86 @@
+---
+title: AlbumService
+description: Retrieve album details including track listings and metadata by ID or link.
+---
+
+`AlbumService` provides methods for fetching full album records from JioSaavn, including song listings, artist details, and cover art.
+
+## Setup
+
+```typescript
+import { AlbumService } from 'jiosaavn-sdk'
+
+const albumService = new AlbumService()
+```
+
+---
+
+## Methods
+
+### getAlbumById
+
+Fetch an album by its JioSaavn album ID.
+
+<ParamField path="albumId" type="string" required>
+  The unique JioSaavn album ID (e.g. `"23241654"`).
+</ParamField>
+
+**Returns:** `Promise<AlbumModel>`
+
+<Note>
+  Throws `SaavnError(404)` if no album is found for the given ID.
+</Note>
+
+```typescript
+const album = await albumService.getAlbumById('23241654')
+
+console.log(album.name)      // "Mercury — Act 1"
+console.log(album.year)      // 2021
+console.log(album.songCount) // 10
+```
+
+---
+
+### getAlbumByLink
+
+Fetch an album using the token extracted from a JioSaavn share URL.
+
+<ParamField path="albumLink" type="string" required>
+  The token segment from a JioSaavn album URL. For example, given `https://www.jiosaavn.com/album/mercury-act-1/ITIyo-GDr7A_`, the token is `ITIyo-GDr7A_`.
+</ParamField>
+
+**Returns:** `Promise<AlbumModel>`
+
+<Note>
+  Throws `SaavnError(404)` if the token does not resolve to a valid album.
+</Note>
+
+```typescript
+const album = await albumService.getAlbumByLink('ITIyo-GDr7A_')
+
+console.log(album.name)
+console.log(album.artists.primary[0]?.name)
+album.songs?.forEach((song) => console.log(song.name))
+```
+
+---
+
+## AlbumModel
+
+The shape of the object returned by both methods.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique album identifier |
+| `name` | `string` | Album title |
+| `description` | `string` | Album description or subtitle |
+| `year` | `number \| null` | Release year |
+| `type` | `string` | Content type |
+| `playCount` | `number \| null` | Total play count |
+| `language` | `string` | Album language |
+| `explicitContent` | `boolean` | Whether the album contains explicit content |
+| `artists` | `{ primary: ArtistMapModel[], featured: ArtistMapModel[], all: ArtistMapModel[] }` | Album artists grouped by role |
+| `songCount` | `number \| null` | Number of tracks in the album |
+| `url` | `string` | JioSaavn permalink |
+| `image` | `DownloadLink[]` | Cover image URLs at various qualities |
+| `songs` | `SongModel[] \| null` | Array of tracks in the album |

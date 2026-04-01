@@ -1,0 +1,81 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "JioSaavn SDK",
+  "projectDescription": "A universal, isomorphic TypeScript SDK for interacting with the JioSaavn music platform — search songs, albums, artists, and playlists with full type safety.",
+  "theme": "luma",
+  "primaryColor": "#438ffb",
+  "lightColor": "#97ccfc",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart"]
+          },
+          {
+            "group": "Guides",
+            "pages": ["guides/error-handling", "guides/typescript"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api-reference/songs",
+              "api-reference/albums",
+              "api-reference/artists",
+              "api-reference/playlists",
+              "api-reference/search",
+              "api-reference/discover"
+            ]
+          },
+          {
+            "group": "Models & Types",
+            "pages": [
+              "api-reference/models",
+              "api-reference/errors"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Isomorphic — runs in Node.js, Bun, browsers, and React Native",
+    "Full TypeScript support with Zod-validated response models",
+    "Zero configuration — no API keys or authentication required",
+    "Modular service classes for Songs, Albums, Artists, Playlists, Search, and Discover",
+    "High-quality audio download URLs at multiple bitrates (12kbps to 320kbps)",
+    "Pagination support for trending content and new releases"
+  ],
+  "publicApiSurface": [
+    "SongService.getSongByIds(args: GetSongByIdArgs): Promise<SongModel[]>",
+    "SongService.getSongByLink(token: string): Promise<SongModel[]>",
+    "SongService.getSongSuggestions(args: GetSongSuggestionsArgs): Promise<SongModel[]>",
+    "SongService.createSongStation(songIds: string): Promise<string>",
+    "AlbumService.getAlbumById(albumId: string): Promise<AlbumModel>",
+    "AlbumService.getAlbumByLink(albumLink: string): Promise<AlbumModel>",
+    "ArtistService.getArtistById(args: GetArtistByIdArgs): Promise<ArtistModel>",
+    "ArtistService.getArtistByLink(args: GetArtistByLinkArgs): Promise<ArtistModel>",
+    "ArtistService.getArtistSongs(args: GetArtistSongsArgs): Promise<SongModel[]>",
+    "ArtistService.getArtistAlbums(args: GetArtistAlbumsArgs): Promise<AlbumModel[]>",
+    "PlaylistService.getPlaylistById(args: GetPlaylistByIdArgs): Promise<PlaylistModel>",
+    "PlaylistService.getPlaylistByLink(args: GetPlaylistByLinkArgs): Promise<PlaylistModel>",
+    "SearchService.searchAll(query: string): Promise<SearchAllResult>",
+    "SearchService.searchSongs(args: SearchSongsArgs): Promise<PaginatedResult<SongModel>>",
+    "SearchService.searchAlbums(args: SearchAlbumsArgs): Promise<PaginatedResult<AlbumModel>>",
+    "SearchService.searchArtists(args: SearchArtistsArgs): Promise<PaginatedResult<ArtistModel>>",
+    "SearchService.searchPlaylists(args: SearchPlaylistsArgs): Promise<PaginatedResult<PlaylistModel>>",
+    "DiscoverService.getTopArtists(): Promise<TopArtistModel[]>",
+    "DiscoverService.getFeaturedPlaylists(args?: GetFeaturedPlaylistsArgs): Promise<FeaturedPlaylistModel[]>",
+    "DiscoverService.getNewReleases(args?: GetNewReleasesArgs): Promise<NewReleaseModel[]>",
+    "DiscoverService.getCharts(): Promise<ChartModel[]>",
+    "SaavnError"
+  ]
+}

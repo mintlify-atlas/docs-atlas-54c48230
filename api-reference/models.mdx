@@ -1,0 +1,643 @@
+---
+title: Models & Types
+description: Complete reference for all data models and types returned by the JioSaavn SDK.
+---
+
+All models are exported as Zod schemas from `jiosaavn-sdk`. You can use them for runtime validation or extract their static TypeScript types with `z.infer<typeof ModelName>`.
+
+```typescript
+import {
+  SongModel,
+  AlbumModel,
+  ArtistModel,
+  ArtistMapModel,
+  TopArtistModel,
+  FeaturedPlaylistModel,
+  NewReleaseModel,
+  ChartModel,
+} from 'jiosaavn-sdk'
+import type { DownloadLink } from 'jiosaavn-sdk'
+import type { z } from 'zod'
+
+type Song = z.infer<typeof SongModel>
+```
+
+---
+
+## DownloadLink
+
+A shared type used for both image thumbnails and audio download URLs. Every `image` and `downloadUrl` array in the SDK consists of `DownloadLink` objects at different quality levels.
+
+<ResponseField name="quality" type="string" required>
+  Quality label for the resource. For images this is a dimension string (e.g. `"50x50"`, `"150x150"`, `"500x500"`). For audio this is a bitrate string (e.g. `"12kbps"`, `"48kbps"`, `"96kbps"`, `"160kbps"`, `"320kbps"`).
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  Direct URL to the resource at the specified quality.
+</ResponseField>
+
+---
+
+## ArtistMapModel
+
+A lightweight artist reference embedded inside songs, albums, and playlists. The full artist profile is available via `ArtistModel` (returned by `ArtistService`).
+
+<ResponseField name="id" type="string" required>
+  Unique artist identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Artist display name.
+</ResponseField>
+
+<ResponseField name="role" type="string" required>
+  The artist's role on the track (e.g. `"singer"`, `"lyricist"`, `"music"`, `"primary_artist"`).
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"artist"`.
+</ResponseField>
+
+<ResponseField name="image" type="DownloadLink[]" required>
+  Artist image at multiple sizes. Each entry is a [`DownloadLink`](#downloadlink).
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the artist's profile page.
+</ResponseField>
+
+---
+
+## SongModel
+
+Returned by `SongService.getSongByIds`, `SongService.getSongByLink`, and `SongService.getSongSuggestions`.
+
+<ResponseField name="id" type="string" required>
+  Unique song identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Song title.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"song"`.
+</ResponseField>
+
+<ResponseField name="year" type="string | null" required>
+  Release year as a string (e.g. `"2023"`).
+
+  <Note>This field is `null` when the year is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="releaseDate" type="string | null" required>
+  Full release date string (e.g. `"2023-08-18"`).
+
+  <Note>This field is `null` when the release date is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="duration" type="number | null" required>
+  Track duration in seconds.
+
+  <Note>This field is `null` when the duration is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="label" type="string | null" required>
+  Music label name (e.g. `"Sony Music"`).
+
+  <Note>This field is `null` when the label is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="explicitContent" type="boolean" required>
+  Whether the song contains explicit content.
+</ResponseField>
+
+<ResponseField name="playCount" type="number | null" required>
+  Total number of plays.
+
+  <Note>This field is `null` when the play count is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="language" type="string" required>
+  Song language (e.g. `"hindi"`, `"english"`, `"punjabi"`).
+</ResponseField>
+
+<ResponseField name="hasLyrics" type="boolean" required>
+  Whether lyrics are available for this song.
+</ResponseField>
+
+<ResponseField name="lyricsId" type="string | null" required>
+  Identifier used to fetch lyrics.
+
+  <Note>This field is `null` when no lyrics are available.</Note>
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the song.
+</ResponseField>
+
+<ResponseField name="copyright" type="string | null" required>
+  Copyright text.
+
+  <Note>This field is `null` when copyright information is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="album" type="object" required>
+  Inline album reference for the song.
+
+  <Expandable title="properties">
+    <ResponseField name="id" type="string | null" required>
+      Album identifier.
+    </ResponseField>
+
+    <ResponseField name="name" type="string | null" required>
+      Album title.
+    </ResponseField>
+
+    <ResponseField name="url" type="string | null" required>
+      JioSaavn permalink for the album.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="artists" type="object" required>
+  Artists categorised by their role on the song. Each list contains [`ArtistMapModel`](#artistmapmodel) entries.
+
+  <Expandable title="properties">
+    <ResponseField name="primary" type="ArtistMapModel[]" required>
+      Primary (credited) artists.
+    </ResponseField>
+
+    <ResponseField name="featured" type="ArtistMapModel[]" required>
+      Featured artists.
+    </ResponseField>
+
+    <ResponseField name="all" type="ArtistMapModel[]" required>
+      All artists associated with the song, including primary and featured.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="image" type="DownloadLink[]" required>
+  Song artwork at multiple sizes. Each entry is a [`DownloadLink`](#downloadlink).
+</ResponseField>
+
+<ResponseField name="downloadUrl" type="DownloadLink[]" required>
+  Audio download URLs at multiple bitrates. Each entry is a [`DownloadLink`](#downloadlink).
+</ResponseField>
+
+---
+
+## AlbumModel
+
+Returned by `AlbumService.getAlbumById` and `AlbumService.getAlbumByLink`.
+
+<ResponseField name="id" type="string" required>
+  Unique album identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Album title.
+</ResponseField>
+
+<ResponseField name="description" type="string" required>
+  Subtitle or short description of the album.
+</ResponseField>
+
+<ResponseField name="year" type="number | null" required>
+  Release year as a number.
+
+  <Note>This field is `null` when the year is unavailable in the API response.</Note>
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"album"`.
+</ResponseField>
+
+<ResponseField name="playCount" type="number | null" required>
+  Total number of plays for the album.
+
+  <Note>This field is `null` when the play count is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="language" type="string" required>
+  Primary language of the album.
+</ResponseField>
+
+<ResponseField name="explicitContent" type="boolean" required>
+  Whether the album contains explicit content.
+</ResponseField>
+
+<ResponseField name="artists" type="object" required>
+  Artists associated with the album, structured identically to `SongModel.artists`.
+
+  <Expandable title="properties">
+    <ResponseField name="primary" type="ArtistMapModel[]" required>
+      Primary (credited) artists.
+    </ResponseField>
+
+    <ResponseField name="featured" type="ArtistMapModel[]" required>
+      Featured artists.
+    </ResponseField>
+
+    <ResponseField name="all" type="ArtistMapModel[]" required>
+      All artists on the album.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="songCount" type="number | null" required>
+  Total number of tracks in the album.
+
+  <Note>This field is `null` when the song count is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the album.
+</ResponseField>
+
+<ResponseField name="image" type="DownloadLink[]" required>
+  Album artwork at multiple sizes. Each entry is a [`DownloadLink`](#downloadlink).
+</ResponseField>
+
+<ResponseField name="songs" type="SongModel[] | null" required>
+  Array of tracks in the album. Each entry is a [`SongModel`](#songmodel).
+
+  <Note>This field is `null` when the track list is unavailable.</Note>
+</ResponseField>
+
+---
+
+## ArtistModel
+
+Returned by `ArtistService.getArtistById` and `ArtistService.getArtistByLink`.
+
+<ResponseField name="id" type="string" required>
+  Unique artist identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Artist display name.
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the artist's profile page.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"artist"`.
+</ResponseField>
+
+<ResponseField name="image" type="DownloadLink[]" required>
+  Artist image at multiple sizes. Each entry is a [`DownloadLink`](#downloadlink).
+</ResponseField>
+
+<ResponseField name="followerCount" type="number | null" required>
+  Number of followers on JioSaavn.
+
+  <Note>This field is `null` when follower data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="fanCount" type="string | null" required>
+  Fan count as a raw string from the API.
+
+  <Note>This field is `null` when fan data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="isVerified" type="boolean | null" required>
+  Whether the artist has a verified profile.
+
+  <Note>This field is `null` when verification status is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="dominantLanguage" type="string | null" required>
+  The language the artist primarily releases music in.
+
+  <Note>This field is `null` when language data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="dominantType" type="string | null" required>
+  The dominant content type for the artist (e.g. `"singer"`, `"lyricist"`).
+
+  <Note>This field is `null` when type data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="bio" type="object[] | null" required>
+  Structured biography sections for the artist.
+
+  <Expandable title="properties">
+    <ResponseField name="text" type="string | null" required>
+      Body text of the biography section.
+    </ResponseField>
+
+    <ResponseField name="title" type="string | null" required>
+      Section heading.
+    </ResponseField>
+
+    <ResponseField name="sequence" type="number | null" required>
+      Display order of the section.
+    </ResponseField>
+  </Expandable>
+
+  <Note>This field is `null` when no biography is available.</Note>
+</ResponseField>
+
+<ResponseField name="dob" type="string | null" required>
+  Date of birth string.
+
+  <Note>This field is `null` when the date of birth is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="fb" type="string | null" required>
+  Facebook profile URL or handle.
+
+  <Note>This field is `null` when unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="twitter" type="string | null" required>
+  Twitter handle or URL.
+
+  <Note>This field is `null` when unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="wiki" type="string | null" required>
+  Wikipedia URL or summary.
+
+  <Note>This field is `null` when unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="availableLanguages" type="string[]" required>
+  List of languages for which the artist has content on JioSaavn.
+</ResponseField>
+
+<ResponseField name="isRadioPresent" type="boolean | null" required>
+  Whether the artist has a radio station available.
+
+  <Note>This field is `null` when radio status is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="topSongs" type="SongModel[] | null" required>
+  Artist's most popular songs. Each entry is a [`SongModel`](#songmodel).
+
+  <Note>This field is `null` when top song data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="topAlbums" type="AlbumModel[] | null" required>
+  Artist's most popular albums. Each entry is an [`AlbumModel`](#albummodel).
+
+  <Note>This field is `null` when top album data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="singles" type="SongModel[] | null" required>
+  Artist's singles. Each entry is a [`SongModel`](#songmodel).
+
+  <Note>This field is `null` when single data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="similarArtists" type="object[] | null" required>
+  Artists similar to this one.
+
+  <Expandable title="properties">
+    <ResponseField name="id" type="string" required>
+      Artist identifier.
+    </ResponseField>
+
+    <ResponseField name="name" type="string" required>
+      Artist display name.
+    </ResponseField>
+
+    <ResponseField name="url" type="string" required>
+      JioSaavn permalink.
+    </ResponseField>
+
+    <ResponseField name="image" type="DownloadLink[]" required>
+      Artist image at multiple sizes.
+    </ResponseField>
+
+    <ResponseField name="languages" type="Record<string, string> | null" required>
+      A map of language codes to language names.
+    </ResponseField>
+
+    <ResponseField name="wiki" type="string" required>
+      Wikipedia URL or summary.
+    </ResponseField>
+
+    <ResponseField name="dob" type="string" required>
+      Date of birth string.
+    </ResponseField>
+
+    <ResponseField name="fb" type="string" required>
+      Facebook profile URL or handle.
+    </ResponseField>
+
+    <ResponseField name="twitter" type="string" required>
+      Twitter handle or URL.
+    </ResponseField>
+
+    <ResponseField name="isRadioPresent" type="boolean" required>
+      Whether a radio station is available for this artist.
+    </ResponseField>
+
+    <ResponseField name="type" type="string" required>
+      Content type, typically `"artist"`.
+    </ResponseField>
+
+    <ResponseField name="dominantType" type="string" required>
+      The dominant content type (e.g. `"singer"`).
+    </ResponseField>
+
+    <ResponseField name="aka" type="string" required>
+      Alternate names or aliases.
+    </ResponseField>
+
+    <ResponseField name="bio" type="string | null" required>
+      Short biography text.
+    </ResponseField>
+
+    <ResponseField name="similarArtists" type="object[] | null" required>
+      Nested similar artists (id and name only).
+    </ResponseField>
+  </Expandable>
+
+  <Note>This field is `null` when similar artist data is unavailable.</Note>
+</ResponseField>
+
+---
+
+## TopArtistModel
+
+Returned by `DiscoverService.getTopArtists`.
+
+<ResponseField name="id" type="string" required>
+  Unique artist identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Artist display name.
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Artist image URL (single string, not a `DownloadLink` array).
+</ResponseField>
+
+<ResponseField name="followerCount" type="number" required>
+  Number of followers on JioSaavn.
+</ResponseField>
+
+<ResponseField name="isFollowed" type="boolean" required>
+  Whether the current user follows this artist. Always `false` for unauthenticated requests.
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the artist's profile page.
+</ResponseField>
+
+---
+
+## FeaturedPlaylistModel
+
+Returned by `DiscoverService.getFeaturedPlaylists`.
+
+<ResponseField name="id" type="string" required>
+  Unique playlist identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Playlist title.
+</ResponseField>
+
+<ResponseField name="subtitle" type="string" required>
+  Playlist subtitle or short description.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"playlist"`.
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Playlist cover image URL (single string).
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the playlist.
+</ResponseField>
+
+<ResponseField name="songCount" type="number | null" required>
+  Number of songs in the playlist.
+
+  <Note>This field is `null` when the count is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="followerCount" type="number | null" required>
+  Number of followers for the playlist.
+
+  <Note>This field is `null` when follower data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="lastUpdated" type="string | null" required>
+  Timestamp of the last update to the playlist.
+
+  <Note>This field is `null` when the update time is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="explicitContent" type="boolean" required>
+  Whether the playlist contains explicit content.
+</ResponseField>
+
+---
+
+## NewReleaseModel
+
+Returned by `DiscoverService.getNewReleases`.
+
+<ResponseField name="id" type="string" required>
+  Unique identifier for the release.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Release title.
+</ResponseField>
+
+<ResponseField name="subtitle" type="string" required>
+  Subtitle or short description of the release.
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type (e.g. `"album"`, `"song"`).
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the release.
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Cover image URL (single string).
+</ResponseField>
+
+<ResponseField name="language" type="string" required>
+  Language of the release.
+</ResponseField>
+
+<ResponseField name="year" type="string | null" required>
+  Release year as a string.
+
+  <Note>This field is `null` when the year is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="playCount" type="number | null" required>
+  Total number of plays.
+
+  <Note>This field is `null` when the play count is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="explicitContent" type="boolean" required>
+  Whether the release contains explicit content.
+</ResponseField>
+
+---
+
+## ChartModel
+
+Returned by `DiscoverService.getCharts`.
+
+<ResponseField name="id" type="string" required>
+  Unique chart identifier.
+</ResponseField>
+
+<ResponseField name="name" type="string" required>
+  Chart title.
+</ResponseField>
+
+<ResponseField name="subtitle" type="string | null" required>
+  Chart subtitle.
+
+  <Note>This field is `null` when the subtitle is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="type" type="string" required>
+  Content type, typically `"playlist"`.
+</ResponseField>
+
+<ResponseField name="image" type="string" required>
+  Chart cover image URL (single string).
+</ResponseField>
+
+<ResponseField name="url" type="string" required>
+  JioSaavn permalink for the chart.
+</ResponseField>
+
+<ResponseField name="language" type="string | null" required>
+  Language associated with the chart.
+
+  <Note>This field is `null` when language data is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="songCount" type="number | null" required>
+  Number of songs in the chart.
+
+  <Note>This field is `null` when the count is unavailable.</Note>
+</ResponseField>
+
+<ResponseField name="explicitContent" type="boolean" required>
+  Whether the chart contains explicit content.
+</ResponseField>

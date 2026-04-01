@@ -1,0 +1,126 @@
+---
+title: Error handling
+description: How to catch and handle SaavnError thrown by every service in the JioSaavn SDK.
+---
+
+Every service method in the SDK throws a `SaavnError` when an operation fails. `SaavnError` extends the native `Error` class and adds a numeric `statusCode` so you can branch your error handling without string-matching error messages.
+
+```typescript
+import { SaavnError } from 'jiosaavn-sdk'
+```
+
+---
+
+## SaavnError class
+
+```typescript
+class SaavnError extends Error {
+  name: 'SaavnError'
+  statusCode: number
+  message: string
+}
+```
+
+<ResponseField name="name" type="string" required>
+  Always `"SaavnError"`. Use this to distinguish SDK errors from other `Error` instances without relying on `instanceof` across module boundaries.
+</ResponseField>
+
+<ResponseField name="statusCode" type="number" required>
+  An HTTP-style numeric code indicating the category of the failure. See the [error code table](#error-codes) below.
+</ResponseField>
+
+<ResponseField name="message" type="string" required>
+  A human-readable description of what went wrong (e.g. `"song not found"`, `"could not create station"`). Do not rely on this string in production logic — use `statusCode` instead.
+</ResponseField>
+
+---
+
+## Error codes
+
+| Code | Meaning | When it is thrown |
+|------|---------|-------------------|
+| `404` | Resource not found | The requested song, album, artist, or playlist does not exist or returned no results |
+| `500` | Internal error | An operation that requires a server-side resource (e.g. creating a song station) failed unexpectedly |
+
+---
+
+## Catching errors with try/catch
+
+Wrap any service call in a `try/catch` block and narrow the error to `SaavnError` before reading `statusCode`.
+
+```typescript
+import { SongService, SaavnError } from 'jiosaavn-sdk'
+
+const songService = new SongService()
+
+try {
+  const songs = await songService.getSongByIds({ songIds: 'nonexistent' })
+  console.log(songs)
+} catch (error) {
+  if (error instanceof SaavnError) {
+    switch (error.statusCode) {
+      case 404:
+        console.error('Song not found:', error.message)
+        break
+      case 500:
+        console.error('Server error:', error.message)
+        break
+      default:
+        console.error('Unexpected SDK error:', error.message)
+    }
+  } else {
+    // Re-throw anything that is not a SaavnError (e.g. network failures)
+    throw error
+  }
+}
+```
+
+---
+
+## Using `instanceof` as a type guard
+
+`instanceof SaavnError` narrows the type of the caught value in TypeScript, giving you typed access to `statusCode` and `message` with no casts required.
+
+```typescript
+import { AlbumService, SaavnError } from 'jiosaavn-sdk'
+
+const albumService = new AlbumService()
+
+async function fetchAlbum(id: string) {
+  try {
+    return await albumService.getAlbumById(id)
+  } catch (error) {
+    if (error instanceof SaavnError) {
+      // error.statusCode and error.message are fully typed here
+      console.error(`[${error.statusCode}] ${error.message}`)
+      return null
+    }
+    throw error
+  }
+}
+```
+
+---
+
+## Error scenarios by service method
+
+The table below lists every method that can throw `SaavnError` and the conditions that trigger it.
+
+| Service | Method | Code | Condition |
+|---------|--------|------|-----------|
+| `SongService` | `getSongByIds` | `404` | No songs match the provided IDs |
+| `SongService` | `getSongByLink` | `404` | No songs match the provided link token |
+| `SongService` | `getSongSuggestions` | `404` | No suggestions found for the given song ID |
+| `SongService` | `getSongSuggestions` | `500` | Internal station creation failed (propagated from `createSongStation`) |
+| `SongService` | `createSongStation` | `500` | Station could not be created |
+| `AlbumService` | `getAlbumById` | `404` | No album matches the provided ID |
+| `AlbumService` | `getAlbumByLink` | `404` | No album matches the provided link token |
+| `ArtistService` | `getArtistById` | `404` | No artist matches the provided ID |
+| `ArtistService` | `getArtistByLink` | `404` | No artist matches the provided link token |
+| `ArtistService` | `getArtistSongs` | `404` | No songs found for the artist |
+| `ArtistService` | `getArtistAlbums` | `404` | No albums found for the artist |
+| `PlaylistService` | `getPlaylistById` | `404` | No playlist matches the provided ID |
+| `PlaylistService` | `getPlaylistByLink` | `404` | No playlist matches the provided link token |
+| `SearchService` | `searchAll` | `404` | No results found for the search query |
+| `SearchService` | `searchArtists` | `404` | No artists match the search query |
+| `SearchService` | `searchPlaylists` | `404` | No playlists match the search query |

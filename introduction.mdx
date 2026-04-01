@@ -1,0 +1,107 @@
+---
+title: Introduction
+description: A universal, isomorphic TypeScript SDK for the JioSaavn music platform.
+---
+
+**JioSaavn SDK** is a strongly-typed TypeScript library that lets you search, browse, and retrieve music metadata from JioSaavn. It works in Node.js, Bun, browsers, and React Native — no API keys or configuration required.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Install the SDK and make your first API call in under 5 minutes.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/songs">
+    Explore every service, method, parameter, and return type.
+  </Card>
+  <Card title="Error handling" icon="triangle-exclamation" href="/guides/error-handling">
+    Learn how to catch and handle SDK errors gracefully.
+  </Card>
+  <Card title="TypeScript guide" icon="file-code" href="/guides/typescript">
+    Use Zod-inferred types and models for full type safety.
+  </Card>
+</CardGroup>
+
+## Why JioSaavn SDK?
+
+<CardGroup cols={2}>
+  <Card title="Isomorphic" icon="globe">
+    Runs anywhere JavaScript runs — Node.js, Bun, edge runtimes, browsers, and React Native.
+  </Card>
+  <Card title="Type-safe" icon="shield-check">
+    Every response is validated with Zod and returned as a strongly-typed TypeScript model.
+  </Card>
+  <Card title="Zero config" icon="bolt">
+    No API keys, no OAuth, no setup. Import a service class and start calling methods immediately.
+  </Card>
+  <Card title="Minimal dependencies" icon="feather">
+    Only two runtime dependencies: `zod` for schema validation and `node-forge` for decryption.
+  </Card>
+</CardGroup>
+
+## Available services
+
+Each domain in JioSaavn's catalog maps to a dedicated service class. Import only what you need.
+
+| Service | What it does |
+|---|---|
+| `SongService` | Fetch songs by ID or link, get typed download URLs, find similar songs |
+| `AlbumService` | Get full album details including track listings |
+| `ArtistService` | Look up artists with their top songs and albums |
+| `PlaylistService` | Retrieve playlists with complete, paginated song listings |
+| `SearchService` | Full-text search across songs, albums, artists, and playlists |
+| `DiscoverService` | Browse charts, trending content, featured playlists, and new releases |
+
+## How it works
+
+The SDK exposes a set of plain service classes. There is no client object to configure and no global state — instantiate the service you need and call its methods.
+
+```typescript
+import { SearchService, SongService } from 'jiosaavn-sdk'
+
+const searchService = new SearchService()
+const songService = new SongService()
+
+// Search for songs
+const results = await searchService.searchSongs({
+  query: 'Tum Hi Ho',
+  page: 0,
+  limit: 5,
+})
+
+// Fetch full song details by ID
+const songs = await songService.getSongByIds({ songIds: results.results[0].id })
+
+// Access typed download URLs
+const downloadUrl = songs[0].downloadUrl[songs[0].downloadUrl.length - 1]
+console.log(downloadUrl.quality)  // "320kbps"
+console.log(downloadUrl.url)      // direct audio URL
+```
+
+Every method is asynchronous and returns a Zod-validated TypeScript object. If the requested resource is not found, the method throws a `SaavnError` with a `statusCode` and `message`.
+
+## Getting started
+
+<Steps>
+  <Step title="Install the package">
+    ```bash
+    npm install jiosaavn-sdk
+    ```
+  </Step>
+  <Step title="Import a service">
+    ```typescript
+    import { SearchService, SongService } from 'jiosaavn-sdk'
+    ```
+  </Step>
+  <Step title="Make your first call">
+    ```typescript
+    const searchService = new SearchService()
+    const results = await searchService.searchSongs({ query: 'Levitating', page: 0, limit: 5 })
+    console.log(results.results[0].name)
+    ```
+  </Step>
+</Steps>
+
+See the [Quickstart](/quickstart) for a complete walkthrough with error handling, typed responses, and examples of every service.
+
+<Note>
+  This SDK wraps JioSaavn's unofficial API. It is not affiliated with or endorsed by JioSaavn or Reliance Jio.
+</Note>

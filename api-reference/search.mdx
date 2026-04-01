@@ -1,0 +1,203 @@
+---
+title: SearchService
+description: Full-text search across songs, albums, artists, and playlists on JioSaavn.
+---
+
+`SearchService` provides methods for querying JioSaavn content by keyword — either across all content types at once or scoped to a specific type with pagination support.
+
+## Setup
+
+```typescript
+import { SearchService } from 'jiosaavn-sdk'
+
+const searchService = new SearchService()
+```
+
+---
+
+## Methods
+
+### searchAll
+
+Search across all content types simultaneously. Returns a single response object with categorized results for songs, albums, artists, and playlists.
+
+<ParamField path="query" type="string" required>
+  The search query string (e.g. `"Imagine Dragons"` or `"imagine+dragons+bones"`).
+</ParamField>
+
+**Returns:** `Promise<SearchModel>`
+
+<Note>
+  Throws `SaavnError(404)` with `"no results found for {query}"` if the query returns no data.
+</Note>
+
+```typescript
+const results = await searchService.searchAll('Imagine Dragons')
+
+console.log(results.songs.results.length)
+console.log(results.albums.results[0]?.title)
+console.log(results.artists.results[0]?.title)
+```
+
+---
+
+### searchSongs
+
+Search specifically for songs, with pagination support.
+
+<ParamField path="args.query" type="string" required>
+  The search query string.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of results to return per page.
+</ParamField>
+
+**Returns:** `Promise<SearchSongModel>` — an object with `total`, `start`, and `results` (SongModel[]).
+
+```typescript
+const results = await searchService.searchSongs({
+  query: 'Levitating',
+  page: 1,
+  limit: 10,
+})
+
+console.log(results.total)
+results.results.forEach((song) => {
+  console.log(song.name, song.artists.primary[0]?.name)
+})
+```
+
+---
+
+### searchAlbums
+
+Search specifically for albums, with pagination support.
+
+<ParamField path="args.query" type="string" required>
+  The search query string.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of results to return per page.
+</ParamField>
+
+**Returns:** `Promise<SearchAlbumModel>` — an object with `total`, `start`, and `results` (SearchAlbumResult[]).
+
+```typescript
+const results = await searchService.searchAlbums({
+  query: 'Future Nostalgia',
+  page: 1,
+  limit: 10,
+})
+
+console.log(results.total)
+results.results.forEach((album) => {
+  console.log(album.name, album.year)
+})
+```
+
+---
+
+### searchArtists
+
+Search specifically for artists, with pagination support.
+
+<ParamField path="args.query" type="string" required>
+  The search query string.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of results to return per page.
+</ParamField>
+
+**Returns:** `Promise<SearchArtistModel>` — an object with `total`, `start`, and `results` (SearchArtistResult[]).
+
+<Note>
+  Throws `SaavnError(404)` if no artists match the query.
+</Note>
+
+```typescript
+const results = await searchService.searchArtists({
+  query: 'Arijit Singh',
+  page: 1,
+  limit: 10,
+})
+
+console.log(results.total)
+results.results.forEach((artist) => {
+  console.log(artist.name, artist.url)
+})
+```
+
+---
+
+### searchPlaylists
+
+Search specifically for playlists, with pagination support.
+
+<ParamField path="args.query" type="string" required>
+  The search query string.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for pagination.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of results to return per page.
+</ParamField>
+
+**Returns:** `Promise<SearchPlaylistModel>` — an object with `total`, `start`, and `results` (SearchPlaylistResult[]).
+
+<Note>
+  Throws `SaavnError(404)` if no playlists match the query.
+</Note>
+
+```typescript
+const results = await searchService.searchPlaylists({
+  query: 'Bollywood Hits',
+  page: 1,
+  limit: 10,
+})
+
+console.log(results.total)
+results.results.forEach((playlist) => {
+  console.log(playlist.name, playlist.songCount)
+})
+```
+
+---
+
+## SearchModel
+
+Returned by `searchAll`. Each property is a `SearchResponseModel<T>` containing a `results` array and a `position` ranking.
+
+| Field | Type | Description |
+|---|---|---|
+| `topQuery` | `SearchResponseModel<SearchTopQueryItem[]>` | Top matching results across all content types |
+| `songs` | `SearchResponseModel<SearchSongItem[]>` | Matching songs |
+| `albums` | `SearchResponseModel<SearchAlbumItem[]>` | Matching albums |
+| `artists` | `SearchResponseModel<SearchArtistItem[]>` | Matching artists |
+| `playlists` | `SearchResponseModel<SearchPlaylistItem[]>` | Matching playlists |
+
+### SearchResponseModel\<T\>
+
+Wrapper type used for each category within `SearchModel`.
+
+| Field | Type | Description |
+|---|---|---|
+| `results` | `T` | Array of results for this category |
+| `position` | `number` | Relevance ranking of this category relative to others |

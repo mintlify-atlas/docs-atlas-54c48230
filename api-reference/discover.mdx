@@ -1,0 +1,163 @@
+---
+title: DiscoverService
+description: Browse trending content — top artists, featured playlists, new releases, and charts.
+---
+
+`DiscoverService` provides methods for fetching trending and editorially curated content from JioSaavn, including top artists, featured playlists, new releases, and charts.
+
+## Setup
+
+```typescript
+import { DiscoverService } from 'jiosaavn-sdk'
+
+const discoverService = new DiscoverService()
+```
+
+---
+
+## Methods
+
+### getTopArtists
+
+Fetch the most popular artists currently trending on JioSaavn. Takes no parameters.
+
+**Returns:** `Promise<TopArtistModel[]>`
+
+```typescript
+const artists = await discoverService.getTopArtists()
+
+artists.forEach((artist) => {
+  console.log(artist.name, artist.followerCount)
+})
+```
+
+---
+
+### getFeaturedPlaylists
+
+Fetch editorially curated playlists. Both parameters are optional — calling this method with no arguments uses the defaults.
+
+<ParamField path="args.page" type="number">
+  Page number for pagination. Defaults to `1`.
+</ParamField>
+
+<ParamField path="args.limit" type="number">
+  Maximum number of playlists to return. Defaults to `50`.
+</ParamField>
+
+**Returns:** `Promise<FeaturedPlaylistModel[]>`
+
+```typescript
+// Using defaults
+const playlists = await discoverService.getFeaturedPlaylists()
+
+// With explicit pagination
+const page2 = await discoverService.getFeaturedPlaylists({ page: 2, limit: 20 })
+
+page2.forEach((playlist) => {
+  console.log(playlist.name, playlist.followerCount)
+})
+```
+
+---
+
+### getNewReleases
+
+Fetch the latest song and album releases on JioSaavn. Both parameters are optional.
+
+<ParamField path="args.page" type="number">
+  Page number for pagination. Defaults to `1`.
+</ParamField>
+
+<ParamField path="args.limit" type="number">
+  Maximum number of releases to return. Defaults to `50`.
+</ParamField>
+
+**Returns:** `Promise<NewReleaseModel[]>`
+
+```typescript
+// Using defaults
+const releases = await discoverService.getNewReleases()
+
+// With explicit pagination
+const latest = await discoverService.getNewReleases({ page: 1, limit: 10 })
+
+latest.forEach((release) => {
+  console.log(release.name, release.type, release.year)
+})
+```
+
+---
+
+### getCharts
+
+Fetch all available charts on JioSaavn (e.g. India Superhits Top 50, Trending Today). Takes no parameters.
+
+**Returns:** `Promise<ChartModel[]>`
+
+```typescript
+const charts = await discoverService.getCharts()
+
+charts.forEach((chart) => {
+  console.log(chart.name, chart.language, chart.songCount)
+})
+```
+
+---
+
+## Return types
+
+### TopArtistModel
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Artist ID |
+| `name` | `string` | Artist name |
+| `image` | `string` | Artist image URL |
+| `followerCount` | `number` | Number of followers |
+| `isFollowed` | `boolean` | Whether the current user follows this artist |
+| `url` | `string` | JioSaavn permalink |
+
+### FeaturedPlaylistModel
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Playlist ID |
+| `name` | `string` | Playlist name |
+| `subtitle` | `string` | Subtitle text (e.g. follower count) |
+| `type` | `string` | Content type |
+| `image` | `string` | Cover image URL |
+| `url` | `string` | JioSaavn permalink |
+| `songCount` | `number \| null` | Number of songs |
+| `followerCount` | `number \| null` | Number of followers |
+| `lastUpdated` | `string \| null` | Unix timestamp of the last update |
+| `explicitContent` | `boolean` | Whether the playlist contains explicit content |
+
+### NewReleaseModel
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Release ID |
+| `name` | `string` | Release title |
+| `subtitle` | `string` | Subtitle text |
+| `type` | `string` | Content type — `"song"` or `"album"` |
+| `url` | `string` | JioSaavn permalink |
+| `image` | `string` | Cover image URL |
+| `language` | `string` | Release language |
+| `year` | `string \| null` | Release year |
+| `playCount` | `number \| null` | Total play count (songs only) |
+| `explicitContent` | `boolean` | Whether the release contains explicit content |
+
+### ChartModel
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Chart ID |
+| `name` | `string` | Chart name |
+| `subtitle` | `string \| null` | Subtitle text |
+| `type` | `string` | Content type |
+| `image` | `string` | Chart cover image URL |
+| `url` | `string` | JioSaavn permalink |
+| `language` | `string \| null` | Chart language |
+| `songCount` | `number \| null` | Number of songs in the chart |
+| `explicitContent` | `boolean` | Whether the chart contains explicit content |

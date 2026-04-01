@@ -1,0 +1,276 @@
+---
+title: TypeScript Usage
+description: How to use the Zod-inferred model types exported by the JioSaavn SDK for end-to-end type safety.
+---
+
+The SDK ships Zod schemas for every domain model. You can infer TypeScript types directly from these schemas, so your types and the runtime validation always stay in sync.
+
+## Importing model types
+
+All models are exported from the top-level `jiosaavn-sdk` package. Use `z.infer` to derive a TypeScript type from any Zod schema.
+
+```typescript models.ts
+import { z } from 'zod'
+import {
+  SongModel,
+  AlbumModel,
+  ArtistModel,
+  ArtistMapModel,
+} from 'jiosaavn-sdk'
+
+type Song = z.infer<typeof SongModel>
+type Album = z.infer<typeof AlbumModel>
+type Artist = z.infer<typeof ArtistModel>
+type ArtistMap = z.infer<typeof ArtistMapModel>
+```
+
+<Tip>
+You only need to call `z.infer` once per model. Define the derived types in a shared `types.ts` file and import them across your application.
+</Tip>
+
+## `SongModel`
+
+`SongModel` represents a single track returned by the SDK. Key fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique song identifier |
+| `name` | `string` | Track title |
+| `year` | `string \| null` | Release year |
+| `duration` | `number \| null` | Duration in seconds |
+| `language` | `string` | Track language |
+| `hasLyrics` | `boolean` | Whether lyrics are available |
+| `lyricsId` | `string \| null` | Lyrics identifier |
+| `url` | `string` | Permalink to the song |
+| `explicitContent` | `boolean` | Explicit content flag |
+| `playCount` | `number \| null` | Total play count |
+| `album` | `{ id, name, url }` | Containing album (nullable fields) |
+| `artists` | `{ primary, featured, all }` | Artist references (arrays of `ArtistMapModel`) |
+| `image` | `DownloadLink[]` | Cover art at multiple resolutions |
+| `downloadUrl` | `DownloadLink[]` | Audio stream URLs at multiple qualities |
+
+```typescript song-example.ts
+import { z } from 'zod'
+import { SongModel, SongService } from 'jiosaavn-sdk'
+
+type Song = z.infer<typeof SongModel>
+
+const songService = new SongService()
+const songs = await songService.getSongByIds({ songIds: 'some-id' })
+
+// songs is typed as Song[]
+const song: Song = songs[0]
+
+console.log(song.name)        // string
+console.log(song.duration)    // number | null
+console.log(song.hasLyrics)   // boolean
+```
+
+## `AlbumModel`
+
+`AlbumModel` represents a full album, including an array of its songs.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique album identifier |
+| `name` | `string` | Album title |
+| `description` | `string` | Subtitle or tagline |
+| `year` | `number \| null` | Release year |
+| `language` | `string` | Primary language |
+| `explicitContent` | `boolean` | Explicit content flag |
+| `playCount` | `number \| null` | Total play count |
+| `songCount` | `number \| null` | Number of tracks |
+| `url` | `string` | Permalink to the album |
+| `image` | `DownloadLink[]` | Cover art at multiple resolutions |
+| `artists` | `{ primary, featured, all }` | Artist references |
+| `songs` | `Song[] \| null` | Full song list |
+
+```typescript album-example.ts
+import { z } from 'zod'
+import { AlbumModel, AlbumService } from 'jiosaavn-sdk'
+
+type Album = z.infer<typeof AlbumModel>
+
+const albumService = new AlbumService()
+const album: Album = await albumService.getAlbumById('some-id')
+
+console.log(album.name)       // string
+console.log(album.songCount)  // number | null
+console.log(album.songs)      // Song[] | null
+```
+
+## `ArtistModel`
+
+`ArtistModel` represents a full artist profile, including their top songs, albums, and similar artists.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique artist identifier |
+| `name` | `string` | Artist name |
+| `url` | `string` | Permalink to the artist page |
+| `type` | `string` | Entity type |
+| `image` | `DownloadLink[]` | Profile images at multiple sizes |
+| `followerCount` | `number \| null` | Follower count |
+| `fanCount` | `string \| null` | Fan count |
+| `isVerified` | `boolean \| null` | Verified status |
+| `dominantLanguage` | `string \| null` | Most common language |
+| `dominantType` | `string \| null` | Most common content type |
+| `bio` | `Array<{ text, title, sequence }> \| null` | Biography sections |
+| `availableLanguages` | `string[]` | Languages the artist has content in |
+| `topSongs` | `Song[] \| null` | Top tracks |
+| `topAlbums` | `Album[] \| null` | Top albums |
+| `singles` | `Song[] \| null` | Singles |
+| `similarArtists` | `Array<...> \| null` | Related artists |
+
+```typescript artist-example.ts
+import { z } from 'zod'
+import { ArtistModel, ArtistService } from 'jiosaavn-sdk'
+
+type Artist = z.infer<typeof ArtistModel>
+
+const artistService = new ArtistService()
+const artist: Artist = await artistService.getArtistById({
+  artistId: 'some-id',
+  page: 0,
+  songCount: 10,
+  albumCount: 5,
+  sortBy: 'popularity',
+  sortOrder: 'desc',
+})
+
+console.log(artist.name)          // string
+console.log(artist.followerCount) // number | null
+artist.topSongs?.forEach(song => console.log(song.name))
+```
+
+## `ArtistMapModel`
+
+`ArtistMapModel` is a lightweight artist reference embedded in songs and albums. It contains just enough data to identify and link to an artist without loading the full profile.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Artist identifier |
+| `name` | `string` | Artist name |
+| `role` | `string` | Role on the track (e.g. `"singer"`, `"composer"`) |
+| `type` | `string` | Entity type |
+| `image` | `DownloadLink[]` | Thumbnails at multiple sizes |
+| `url` | `string` | Permalink to the artist |
+
+```typescript artist-map-example.ts
+import { z } from 'zod'
+import { SongModel } from 'jiosaavn-sdk'
+
+type Song = z.infer<typeof SongModel>
+
+function getPrimaryArtistNames(song: Song): string[] {
+  return song.artists.primary.map(artist => artist.name)
+}
+
+function getFeaturedArtistUrls(song: Song): string[] {
+  return song.artists.featured.map(artist => artist.url)
+}
+```
+
+## The `DownloadLink` type
+
+`DownloadLink` is exported as a plain TypeScript interface (not a Zod schema). It describes a single quality variant for an image or audio file.
+
+```typescript
+import type { DownloadLink } from 'jiosaavn-sdk'
+
+// interface DownloadLink {
+//   quality: string
+//   url: string
+// }
+```
+
+Several model fields use `DownloadLink[]` to provide the same asset at multiple resolutions or bitrates:
+
+- `SongModel.image` — cover art (e.g. `"50x50"`, `"150x150"`, `"500x500"`)
+- `SongModel.downloadUrl` — audio streams (e.g. `"12kbps"`, `"48kbps"`, `"96kbps"`, `"160kbps"`, `"320kbps"`)
+- `AlbumModel.image` — album art
+- `ArtistModel.image` — artist thumbnails
+
+```typescript download-link-example.ts
+import type { DownloadLink } from 'jiosaavn-sdk'
+import { z } from 'zod'
+import { SongModel, SongService } from 'jiosaavn-sdk'
+
+type Song = z.infer<typeof SongModel>
+
+function getBestAudioUrl(song: Song): string | undefined {
+  // downloadUrl is sorted from lowest to highest quality
+  const highest = song.downloadUrl.at(-1)
+  return highest?.url
+}
+
+function getImageUrl(links: DownloadLink[], preferredQuality: string): string | undefined {
+  return links.find(link => link.quality === preferredQuality)?.url
+}
+```
+
+<Note>
+`DownloadLink` is exported with `export type`, so it is only available as a type import. Use `import type { DownloadLink }` or a regular `import` — both work in TypeScript 3.8+.
+</Note>
+
+## TypeScript strict mode
+
+The SDK is fully compatible with `"strict": true`. A few patterns to keep in mind:
+
+<AccordionGroup>
+  <Accordion title="Always check nullable fields before use">
+    Many model fields are `T | null`. TypeScript strict mode requires you to handle the `null` case explicitly.
+
+    ```typescript strict-nulls.ts
+    import { z } from 'zod'
+    import { SongModel } from 'jiosaavn-sdk'
+
+    type Song = z.infer<typeof SongModel>
+
+    function formatDuration(song: Song): string {
+      // song.duration is `number | null` — must handle null
+      if (song.duration === null) return 'Unknown'
+      const mins = Math.floor(song.duration / 60)
+      const secs = song.duration % 60
+      return `${mins}:${secs.toString().padStart(2, '0')}`
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Use optional chaining on nested nullable arrays">
+    Fields like `topSongs`, `topAlbums`, and `similarArtists` on `ArtistModel` are `T[] | null`. Use optional chaining (`?.`) or a null check before iterating.
+
+    ```typescript optional-chaining.ts
+    import { z } from 'zod'
+    import { ArtistModel } from 'jiosaavn-sdk'
+
+    type Artist = z.infer<typeof ArtistModel>
+
+    function listTopSongNames(artist: Artist): string[] {
+      return artist.topSongs?.map(s => s.name) ?? []
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Avoid widening inferred types">
+    Assigning a value inferred from `z.infer` to a manually written type can silently widen the type. Prefer deriving your types from the Zod schemas throughout your codebase.
+
+    ```typescript
+    // Preferred — type is always in sync with the schema
+    import { z } from 'zod'
+    import { AlbumModel } from 'jiosaavn-sdk'
+    type Album = z.infer<typeof AlbumModel>
+
+    // Avoid — manual type may drift from the actual schema
+    type Album = {
+      id: string
+      name: string
+      // ...potentially missing or incorrect fields
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+The `*APIResponseModel` exports (e.g. `SongAPIResponseModel`, `AlbumAPIResponseModel`) reflect the raw JioSaavn API shape and are intended for advanced use cases. Prefer the plain model types (`SongModel`, `AlbumModel`, etc.) for application code.
+</Warning>

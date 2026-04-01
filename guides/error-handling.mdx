@@ -1,0 +1,164 @@
+---
+title: Error Handling
+description: How to catch and handle errors thrown by the JioSaavn SDK using the SaavnError class.
+---
+
+All SDK services throw a `SaavnError` when an operation fails. It is a standard `Error` subclass with an additional `statusCode` property, giving you structured access to both the error message and the HTTP-style status code.
+
+## The `SaavnError` class
+
+```typescript
+import { SaavnError } from 'jiosaavn-sdk'
+```
+
+`SaavnError` extends the native `Error` class and sets three properties on every instance:
+
+| Property | Type | Description |
+|---|---|---|
+| `message` | `string` | Human-readable description of what went wrong |
+| `statusCode` | `number` | HTTP-style status code (e.g. `404`, `500`) |
+| `name` | `string` | Always `"SaavnError"` |
+
+<Note>
+The `name` property is set automatically by the constructor. You do not need to set it yourself and it never changes.
+</Note>
+
+## Common error codes
+
+| Code | Meaning | Example scenario |
+|---|---|---|
+| `404` | Resource not found | A song ID or album ID does not exist |
+| `500` | Internal error | The API failed to process the request |
+
+## Catching errors
+
+Wrap any SDK call in a `try/catch` block. Because JavaScript `catch` binds the error as `unknown`, you should narrow the type with `instanceof SaavnError` before reading SDK-specific properties.
+
+```typescript error-handling.ts
+import { SongService, SaavnError } from 'jiosaavn-sdk'
+
+const songService = new SongService()
+
+try {
+  const song = await songService.getSongByIds({ songIds: 'nonexistent-id' })
+  console.log(song)
+} catch (error) {
+  if (error instanceof SaavnError) {
+    console.error(`SDK error [${error.statusCode}]: ${error.message}`)
+  } else {
+    // Re-throw anything that is not a SaavnError (e.g. network errors)
+    throw error
+  }
+}
+```
+
+## Type narrowing with `instanceof SaavnError`
+
+TypeScript narrows the type of `error` inside the `instanceof` branch, so `statusCode` and `message` are fully typed without any casts.
+
+```typescript type-narrowing.ts
+import { AlbumService, SaavnError } from 'jiosaavn-sdk'
+
+const albumService = new AlbumService()
+
+async function fetchAlbum(albumId: string) {
+  try {
+    return await albumService.getAlbumById(albumId)
+  } catch (error) {
+    if (error instanceof SaavnError) {
+      // TypeScript knows error.statusCode is `number` here
+      switch (error.statusCode) {
+        case 404:
+          console.warn('Album not found:', error.message)
+          return null
+        case 500:
+          console.error('Server error — try again later:', error.message)
+          return null
+        default:
+          console.error('Unexpected SDK error:', error.message)
+          return null
+      }
+    }
+    throw error
+  }
+}
+```
+
+<Tip>
+Always re-throw errors that are not `instanceof SaavnError`. This ensures non-SDK errors (e.g. `TypeError`, network failures) bubble up correctly and are not silently swallowed.
+</Tip>
+
+## Best practices for production
+
+<AccordionGroup>
+  <Accordion title="Centralise error handling">
+    Create a single wrapper around SDK calls instead of duplicating `try/catch` logic in every component or route handler.
+
+    ```typescript sdk-wrapper.ts
+    import { SaavnError } from 'jiosaavn-sdk'
+
+    export async function withSaavnError<T>(fn: () => Promise<T>): Promise<T | null> {
+      try {
+        return await fn()
+      } catch (error) {
+        if (error instanceof SaavnError) {
+          // Log to your observability platform
+          console.error(`[SaavnError] ${error.statusCode}: ${error.message}`)
+          return null
+        }
+        throw error
+      }
+    }
+    ```
+
+    Then use it anywhere:
+
+    ```typescript
+    import { SongService } from 'jiosaavn-sdk'
+    import { withSaavnError } from './sdk-wrapper'
+
+    const songService = new SongService()
+    const song = await withSaavnError(() =>
+      songService.getSongByIds({ songIds: 'some-id' })
+    )
+    ```
+  </Accordion>
+
+  <Accordion title="Map status codes to user-facing messages">
+    Do not expose raw `error.message` strings from the SDK directly to end users. Map status codes to friendly copy instead.
+
+    ```typescript error-messages.ts
+    import { SaavnError } from 'jiosaavn-sdk'
+
+    const USER_MESSAGES: Record<number, string> = {
+      404: 'The requested content could not be found.',
+      500: 'Something went wrong on our end. Please try again shortly.',
+    }
+
+    function toUserMessage(error: SaavnError): string {
+      return USER_MESSAGES[error.statusCode] ?? 'An unexpected error occurred.'
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Log structured error data">
+    Include `statusCode` and `name` in your log payload so errors are queryable in your observability platform.
+
+    ```typescript
+    import { SaavnError } from 'jiosaavn-sdk'
+
+    function logSdkError(error: SaavnError, context: Record<string, unknown> = {}) {
+      console.error(JSON.stringify({
+        errorName: error.name,
+        statusCode: error.statusCode,
+        message: error.message,
+        ...context,
+      }))
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+Avoid catching all errors with a bare `catch (error) { ... }` that discards non-`SaavnError` instances. Swallowing unexpected errors makes debugging significantly harder.
+</Warning>

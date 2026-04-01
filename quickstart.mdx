@@ -1,80 +1,329 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Install the JioSaavn SDK and make your first API call in under 5 minutes.
 ---
 
-## Get started in three steps
+This guide takes you from a blank project to a working example that searches for a song, fetches its full details, and prints a playable download URL.
 
-Get your documentation site running locally and make your first customization.
+<Note>
+  No API keys or accounts are required. The SDK works out of the box.
+</Note>
 
-### Step 1: Set up your local environment
+## Prerequisites
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+- Node.js 18+ (or Bun / Deno)
+- A package manager: npm, yarn, or pnpm
 
-### Step 2: Deploy your changes
+---
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+## Setup
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Steps>
+  <Step title="Install the SDK">
+    <CodeGroup>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```bash npm
+    npm install jiosaavn-sdk
+    ```
 
-### Step 3: Go live
+    ```bash yarn
+    yarn add jiosaavn-sdk
+    ```
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    ```bash pnpm
+    pnpm add jiosaavn-sdk
+    ```
+
+    </CodeGroup>
+  </Step>
+
+  <Step title="Import the services you need">
+    Each domain has its own service class. Import only what you use:
+
+    ```typescript
+    import { SearchService, SongService } from 'jiosaavn-sdk'
+    ```
+
+    The full list of available services:
+
+    | Import | Purpose |
+    |---|---|
+    | `SearchService` | Full-text search across all content types |
+    | `SongService` | Fetch songs by ID or link, get download URLs |
+    | `AlbumService` | Get full album details with track listings |
+    | `ArtistService` | Look up artists, their songs, and albums |
+    | `PlaylistService` | Retrieve playlists with complete song listings |
+    | `DiscoverService` | Browse charts, trending content, and new releases |
+  </Step>
+
+  <Step title="Instantiate a service">
+    Each service is a plain class — no configuration, no factory, no dependency injection:
+
+    ```typescript
+    const searchService = new SearchService()
+    const songService = new SongService()
+    ```
+  </Step>
+
+  <Step title="Call a method">
+    All service methods return promises. Use `await` or `.then()`:
+
+    ```typescript
+    const results = await searchService.searchSongs({
+      query: 'Levitating',
+      page: 0,
+      limit: 5,
+    })
+
+    console.log(results.results[0].name) // "Levitating"
+    ```
+  </Step>
+</Steps>
+
+---
+
+## End-to-end example
+
+The following example searches for a song by name, fetches its full details by ID, and prints the highest-quality download URL.
+
+```typescript
+import { SearchService, SongService } from 'jiosaavn-sdk'
+
+const searchService = new SearchService()
+const songService = new SongService()
+
+// 1. Search for a song
+const searchResults = await searchService.searchSongs({
+  query: 'Tum Hi Ho',
+  page: 0,
+  limit: 1,
+})
+
+const topResult = searchResults.results[0]
+console.log(`Found: ${topResult.name} — ${topResult.album.name}`)
+
+// 2. Fetch full song details by ID
+const songs = await songService.getSongByIds({ songIds: topResult.id })
+const song = songs[0]
+
+// 3. Access the download URL
+// downloadUrl is a DownloadLink[] sorted from lowest to highest quality
+// The last entry is the highest available bitrate (typically 320kbps)
+const highQualityUrl = song.downloadUrl[song.downloadUrl.length - 1]
+
+console.log(`Quality: ${highQualityUrl.quality}`)  // e.g. "320kbps"
+console.log(`URL: ${highQualityUrl.url}`)
+```
+
+<Tip>
+  `downloadUrl` is an array of `{ quality: string; url: string }` objects. Index `0` is the lowest bitrate and the last element is the highest.
+</Tip>
+
+---
+
+## Key concepts
+
+### Service classes
+
+Every domain maps to a single service class. Instantiate it directly — there is no SDK client object to configure.
+
+```typescript
+import { SongService, AlbumService, ArtistService } from 'jiosaavn-sdk'
+
+const songs = new SongService()
+const albums = new AlbumService()
+const artists = new ArtistService()
+```
+
+### Async/await
+
+Every service method is asynchronous. All examples in this documentation use `async/await`, but `.then()` / `.catch()` work equally well.
+
+```typescript
+// async/await
+const songs = await songService.getSongByIds({ songIds: '3IoDK8qI' })
+
+// promise chaining
+songService
+  .getSongByIds({ songIds: '3IoDK8qI' })
+  .then((songs) => console.log(songs[0].name))
+  .catch((error) => console.error(error.message))
+```
+
+### Typed responses
+
+Every response is validated against a Zod schema and returned as a strongly-typed TypeScript object. You can import the model types directly:
+
+```typescript
+import { SongModel } from 'jiosaavn-sdk'
+import type { z } from 'zod'
+
+type Song = z.infer<typeof SongModel>
+
+// TypeScript now knows the full shape of `song`
+const songs = await songService.getSongByIds({ songIds: '3IoDK8qI' })
+const song: Song = songs[0]
+
+console.log(song.name)          // string
+console.log(song.duration)      // number | null
+console.log(song.downloadUrl)   // { quality: string; url: string }[]
+```
+
+### Error handling
+
+All methods throw a `SaavnError` when a resource is not found or the request fails. Wrap calls in `try/catch` for safe error handling:
+
+```typescript
+import { SongService, SaavnError } from 'jiosaavn-sdk'
+
+const songService = new SongService()
+
+try {
+  const songs = await songService.getSongByIds({ songIds: 'invalid-id' })
+} catch (error) {
+  if (error instanceof SaavnError) {
+    console.log(error.statusCode)  // 404
+    console.log(error.message)     // "song not found"
+  }
+}
+```
+
+---
+
+## Brief service examples
+
+### SearchService
+
+```typescript
+import { SearchService } from 'jiosaavn-sdk'
+
+const searchService = new SearchService()
+
+// Search across all content types at once
+const all = await searchService.searchAll('Arijit Singh')
+
+// Search specifically for songs (paginated)
+const songs = await searchService.searchSongs({ query: 'Kesariya', page: 0, limit: 10 })
+
+// Search for albums
+const albums = await searchService.searchAlbums({ query: 'Brahmastra', page: 0, limit: 5 })
+
+// Search for artists
+const artists = await searchService.searchArtists({ query: 'A.R. Rahman', page: 0, limit: 5 })
+
+// Search for playlists
+const playlists = await searchService.searchPlaylists({ query: 'Bollywood Hits', page: 0, limit: 5 })
+```
+
+### SongService
+
+```typescript
+import { SongService } from 'jiosaavn-sdk'
+
+const songService = new SongService()
+
+// Fetch one or more songs by ID (comma-separated for multiple)
+const songs = await songService.getSongByIds({ songIds: '3IoDK8qI' })
+
+// Fetch a song by its JioSaavn link token
+const byLink = await songService.getSongByLink('OgwhbhtDRwM')
+
+// Get similar song suggestions
+const suggestions = await songService.getSongSuggestions({ songId: '3IoDK8qI', limit: 10 })
+
+// Create a radio station from a song
+const stationId = await songService.createSongStation('3IoDK8qI')
+```
+
+### AlbumService
+
+```typescript
+import { AlbumService } from 'jiosaavn-sdk'
+
+const albumService = new AlbumService()
+
+// Fetch an album by ID
+const album = await albumService.getAlbumById('1142502')
+
+// Fetch an album by its JioSaavn link token
+const byLink = await albumService.getAlbumByLink('ITIyo-GDr7A_')
+```
+
+### ArtistService
+
+```typescript
+import { ArtistService } from 'jiosaavn-sdk'
+
+const artistService = new ArtistService()
+
+// Fetch an artist with their top songs and albums
+const artist = await artistService.getArtistById({
+  artistId: '459320',
+  page: 0,
+  songCount: 10,
+  albumCount: 10,
+  sortBy: 'popularity',
+  sortOrder: 'desc',
+})
+
+// Get an artist's songs (paginated)
+const songs = await artistService.getArtistSongs({
+  artistId: '459320',
+  page: 0,
+  sortBy: 'popularity',
+  sortOrder: 'desc',
+})
+```
+
+### PlaylistService
+
+```typescript
+import { PlaylistService } from 'jiosaavn-sdk'
+
+const playlistService = new PlaylistService()
+
+// Fetch a playlist by ID
+const playlist = await playlistService.getPlaylistById({ id: '159144718', page: 0, limit: 20 })
+
+// Fetch a playlist by its JioSaavn link token
+const byLink = await playlistService.getPlaylistByLink({ token: 'AMoxtXyKHoU_', page: 0, limit: 20 })
+```
+
+### DiscoverService
+
+```typescript
+import { DiscoverService } from 'jiosaavn-sdk'
+
+const discoverService = new DiscoverService()
+
+// Get top artists
+const topArtists = await discoverService.getTopArtists()
+
+// Get featured playlists
+const featured = await discoverService.getFeaturedPlaylists()
+
+// Get new releases
+const newReleases = await discoverService.getNewReleases()
+
+// Get music charts
+const charts = await discoverService.getCharts()
+```
+
+---
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="API Reference" icon="code" href="/api-reference/songs">
+    Full method signatures, parameters, and return types for every service.
+  </Card>
+  <Card title="Error handling" icon="triangle-exclamation" href="/guides/error-handling">
+    Catch and handle `SaavnError` in your application.
+  </Card>
+  <Card title="TypeScript guide" icon="file-code" href="/guides/typescript">
+    Use Zod-inferred types for complete type safety.
+  </Card>
+  <Card title="GitHub" icon="github" href="https://github.com/2004durgesh/jiosaavn-sdk">
+    Browse the source code, open issues, or contribute.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

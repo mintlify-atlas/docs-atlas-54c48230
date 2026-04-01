@@ -1,0 +1,110 @@
+---
+title: PlaylistService
+description: Retrieve playlists with full song listings from JioSaavn by ID or link.
+---
+
+`PlaylistService` provides methods for fetching playlists from JioSaavn, including their full song listings, metadata, and cover art.
+
+## Setup
+
+```typescript
+import { PlaylistService } from 'jiosaavn-sdk'
+
+const playlistService = new PlaylistService()
+```
+
+---
+
+## Methods
+
+### getPlaylistById
+
+Fetch a playlist by its JioSaavn playlist ID. Supports pagination to control how many songs are returned.
+
+<ParamField path="args.id" type="string" required>
+  The unique JioSaavn playlist ID (e.g. `"159470188"`).
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of songs to include in the response.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for paginated song results.
+</ParamField>
+
+**Returns:** `Promise<PlaylistModel>`
+
+<Note>
+  Throws `SaavnError(404)` if no playlist is found for the given ID.
+</Note>
+
+```typescript
+const playlist = await playlistService.getPlaylistById({
+  id: '159470188',
+  limit: 20,
+  page: 1,
+})
+
+console.log(playlist.name)
+console.log(playlist.songCount)
+playlist.songs?.forEach((song) => console.log(song.name))
+```
+
+---
+
+### getPlaylistByLink
+
+Fetch a playlist using the token extracted from a JioSaavn share URL. Supports the same pagination options as `getPlaylistById`.
+
+<ParamField path="args.token" type="string" required>
+  The token segment from a JioSaavn playlist URL. For example, given `https://www.jiosaavn.com/featured/top-50-songs-of-2023/AMoxtXyKHoU_`, the token is `AMoxtXyKHoU_`.
+</ParamField>
+
+<ParamField path="args.limit" type="number" required>
+  Maximum number of songs to include in the response.
+</ParamField>
+
+<ParamField path="args.page" type="number" required>
+  Page number for paginated song results.
+</ParamField>
+
+**Returns:** `Promise<PlaylistModel>`
+
+<Note>
+  Throws `SaavnError(404)` if the token does not resolve to a valid playlist.
+</Note>
+
+```typescript
+const playlist = await playlistService.getPlaylistByLink({
+  token: 'AMoxtXyKHoU_',
+  limit: 20,
+  page: 1,
+})
+
+console.log(playlist.name)
+console.log(playlist.language)
+playlist.songs?.forEach((song) => console.log(song.name, song.duration))
+```
+
+---
+
+## PlaylistModel
+
+The shape of the object returned by both methods.
+
+| Field | Type | Description |
+|---|---|---|
+| `id` | `string` | Unique playlist identifier |
+| `name` | `string` | Playlist title |
+| `description` | `string \| null` | Playlist description |
+| `year` | `number \| null` | Year of creation |
+| `type` | `string` | Content type |
+| `playCount` | `number \| null` | Total play count |
+| `language` | `string` | Playlist language |
+| `explicitContent` | `boolean` | Whether the playlist contains explicit content |
+| `songCount` | `number \| null` | Total number of songs in the playlist |
+| `url` | `string` | JioSaavn permalink |
+| `image` | `DownloadLink[]` | Cover image URLs at various qualities |
+| `songs` | `SongModel[] \| null` | Paginated array of songs |
+| `artists` | `ArtistMapModel[] \| null` | Artists associated with this playlist |
